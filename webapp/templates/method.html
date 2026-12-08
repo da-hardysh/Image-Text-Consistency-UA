@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+{% block title %}Про метод{% endblock %}
+{% block content %}
+<section class="hero hero--page">
+  <span class="badge badge--brand">Про метод</span>
+  <h1>Як працює метод</h1>
+  <p class="lead">
+    Моделі, які «розуміють» і зображення, і текст, навчали переважно англійською. Тому український опис
+    перевіряється двічі: напряму українською та через машинний переклад англійською. Обидві оцінки
+    поєднуються в один висновок, а збіг чи розбіжність двох шляхів показує, наскільки цьому висновку можна довіряти.
+  </p>
+</section>
+
+<div class="sections">
+<section class="card novelty" aria-labelledby="novelty-title">
+  <div class="card-h">
+    <h2 id="novelty-title">Наукова новизна</h2>
+    <span class="sub">Multi30K-uk і XM3600-uk, тестові дані</span>
+  </div>
+  <div class="card-b">
+    <blockquote class="novelty-quote">
+      <p>Вперше запропоновано метод оцінювання семантичної узгодженості зображення і україномовного текстового опису,
+      у якому кожна виявлена невідповідність (колір, кількість, предмет, дія) перевіряється двома незалежними
+      шляхами — безпосередньо українською мовою та через машинний переклад англійською — і вважається достовірною
+      лише за умови підтвердження обома шляхами. Це дозволило підвищити точність локалізації невідповідностей
+      з 89,6&nbsp;% до 98,6&nbsp;% на наборі Multi30K-uk та з 89,4&nbsp;% до 99,5&nbsp;% на наборі XM3600-uk, а також
+      оцінювати надійність висновку методу: висновки з високою надійністю правильні у 92,4–93,5&nbsp;% випадків.</p>
+    </blockquote>
+    <div class="table-wrap">
+      <table class="data-table plain">
+        <thead>
+          <tr><th scope="col">Показник (тестові дані)</th><th scope="col" class="num">Multi30K-uk</th><th scope="col" class="num">XM3600-uk</th></tr>
+        </thead>
+        <tbody>
+          <tr class="row-key"><td>Невідповідність підтвердили обидва шляхи — пояснення вказує на хибне слово</td><td class="num"><b>98,6&nbsp;%</b></td><td class="num"><b>99,5&nbsp;%</b></td></tr>
+          <tr><td>Невідповідність помітив лише шлях A</td><td class="num">89,6&nbsp;%</td><td class="num">89,4&nbsp;%</td></tr>
+          <tr><td>Статистична значущість різниці (точний тест Фішера)</td><td class="num">p = 0,003</td><td class="num">p = 0,0002</td></tr>
+          <tr class="row-key"><td>Точність висновків з високою надійністю</td><td class="num"><b>92,4&nbsp;%</b></td><td class="num"><b>93,5&nbsp;%</b></td></tr>
+          <tr><td>Точність висновків зі зниженою надійністю</td><td class="num">68,7&nbsp;%</td><td class="num">68,3&nbsp;%</td></tr>
+          <tr><td>Точність методу (два шляхи разом)</td><td class="num">85,3&nbsp;%</td><td class="num">86,9&nbsp;%</td></tr>
+          <tr><td>Точність лише прямого шляху українською</td><td class="num">83,5&nbsp;%</td><td class="num">84,9&nbsp;%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="hint">Середнє за трьома незалежними запусками навчання; XM3600-uk — описи, які писали носії мови, на них модель
+      не навчалася.</p>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="scheme-title">
+  <div class="card-h">
+    <h2 id="scheme-title">Схема</h2>
+    <span class="sub">два шляхи → висновок і його надійність</span>
+  </div>
+  <div class="card-b">
+    <figure class="scheme">
+      <svg class="scheme-wide" viewBox="0 0 900 300" role="img" aria-labelledby="scheme-desc">
+        <desc id="scheme-desc">Зображення й український опис перевіряються двома шляхами. Шлях A: SigLIP 2 порівнює фото з
+          українським описом і дає оцінку pA. Шлях B: NLLB-200 перекладає опис англійською, SigLIP 2 порівнює фото з
+          перекладом і дає оцінку pB. Модуль рішень поєднує pA і pB у підсумкову оцінку й порівнює її з порогом — це
+          висновок. Окремо pA і pB порівнюються між собою разом зі знахідками «що саме не так»; згода шляхів і сіра зона
+          модуля рішень визначають надійність висновку.</desc>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 10 5 0 10z" class="arrow-head"/>
+          </marker>
+        </defs>
+        <g class="node"><rect rx="8" x="10" y="40" width="130" height="50"/><text x="75" y="70" class="t-title">Зображення</text></g>
+        <g class="node"><rect rx="8" x="10" y="200" width="130" height="50"/><text x="75" y="222" class="t-title">Опис</text><text x="75" y="240" class="t-sub">українською</text></g>
+
+        <text x="200" y="26" class="lane-label">Шлях A — напряму</text>
+        <g class="node"><rect rx="8" x="200" y="36" width="270" height="58"/><text x="335" y="61" class="t-title">SigLIP 2</text><text x="335" y="80" class="t-sub">порівнює фото з українським описом</text></g>
+
+        <text x="200" y="186" class="lane-label">Шлях B — через переклад</text>
+        <g class="node"><rect rx="8" x="200" y="196" width="120" height="58"/><text x="260" y="221" class="t-title">NLLB-200</text><text x="260" y="240" class="t-sub">переклад англ.</text></g>
+        <g class="node"><rect rx="8" x="350" y="196" width="120" height="58"/><text x="410" y="221" class="t-title">SigLIP 2</text><text x="410" y="240" class="t-sub">фото + переклад</text></g>
+
+        <g class="score"><circle cx="512" cy="65" r="22"/><text x="512" y="70">pA</text></g>
+        <g class="score"><circle cx="512" cy="225" r="22"/><text x="512" y="230">pB</text></g>
+
+        <g class="node"><rect rx="8" x="570" y="28" width="150" height="74"/><text x="645" y="55" class="t-title">Модуль рішень</text><text x="645" y="74" class="t-sub">поєднує pA і pB,</text><text x="645" y="91" class="t-sub">порівнює з порогом</text></g>
+        <g class="node"><rect rx="8" x="570" y="188" width="150" height="74"/><text x="645" y="215" class="t-title">Згода шляхів</text><text x="645" y="234" class="t-sub">порівнює pA і pB,</text><text x="645" y="251" class="t-sub">перевіряє знахідки</text></g>
+
+        <g class="node node-out"><rect rx="8" x="752" y="36" width="140" height="58"/><text x="822" y="60" class="t-title">Висновок</text><text x="822" y="79" class="t-sub">відповідає / ні</text></g>
+        <g class="node"><rect rx="8" x="752" y="196" width="140" height="58"/><text x="822" y="220" class="t-title">Надійність</text><text x="822" y="239" class="t-sub">висока / знижена</text></g>
+
+        <g class="edges">
+          <path d="M140 65 H192" marker-end="url(#arr)"/>
+          <path d="M140 225 H192" marker-end="url(#arr)"/>
+          <path d="M140 210 C 170 210, 165 80, 192 80" marker-end="url(#arr)"/>
+          <path d="M140 84 C 172 84, 172 150, 206 150 H 386 C 402 150, 410 160, 410 188" marker-end="url(#arr)"/>
+          <path d="M320 225 H342" marker-end="url(#arr)"/>
+          <path d="M470 65 H482" marker-end="url(#arr)"/>
+          <path d="M470 225 H482" marker-end="url(#arr)"/>
+          <path d="M534 65 H562" marker-end="url(#arr)"/>
+          <path d="M534 225 H562" marker-end="url(#arr)"/>
+          <path d="M528 81 C 552 112, 545 196, 562 208" marker-end="url(#arr)"/>
+          <path d="M528 209 C 552 178, 545 94, 562 82" marker-end="url(#arr)"/>
+          <path d="M720 65 H744" marker-end="url(#arr)"/>
+          <path d="M720 225 H744" marker-end="url(#arr)"/>
+          <path d="M720 92 C 738 100, 732 196, 744 208" marker-end="url(#arr)"/>
+        </g>
+        <text x="822" y="276" class="t-note">згода шляхів, сіра зона,</text>
+        <text x="822" y="292" class="t-note">підтверджені знахідки</text>
+      </svg>
+
+      <svg class="scheme-narrow" viewBox="0 0 340 570" role="img" aria-label="Схема двох шляхів перевірки опису (вертикальна): висновок дає модуль рішень, надійність — згода шляхів і сіра зона">
+        <defs>
+          <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 10 5 0 10z" class="arrow-head"/>
+          </marker>
+        </defs>
+        <g class="node"><rect rx="8" x="10" y="10" width="145" height="46"/><text x="82" y="38" class="t-title">Зображення</text></g>
+        <g class="node"><rect rx="8" x="185" y="10" width="145" height="46"/><text x="257" y="30" class="t-title">Опис</text><text x="257" y="47" class="t-sub">українською</text></g>
+
+        <text x="10" y="100" class="lane-label">Шлях A</text>
+        <g class="node"><rect rx="8" x="10" y="108" width="145" height="74"/><text x="82" y="134" class="t-title">SigLIP 2</text><text x="82" y="153" class="t-sub">фото + опис</text><text x="82" y="170" class="t-sub">українською</text></g>
+
+        <text x="185" y="100" class="lane-label">Шлях B</text>
+        <g class="node"><rect rx="8" x="185" y="108" width="145" height="50"/><text x="257" y="130" class="t-title">NLLB-200</text><text x="257" y="148" class="t-sub">переклад англ.</text></g>
+        <g class="node"><rect rx="8" x="185" y="186" width="145" height="58"/><text x="257" y="210" class="t-title">SigLIP 2</text><text x="257" y="229" class="t-sub">фото + переклад</text></g>
+
+        <g class="score"><circle cx="82" cy="292" r="22"/><text x="82" y="297">pA</text></g>
+        <g class="score"><circle cx="257" cy="292" r="22"/><text x="257" y="297">pB</text></g>
+
+        <g class="node"><rect rx="8" x="5" y="352" width="155" height="66"/><text x="82" y="376" class="t-title">Модуль рішень</text><text x="82" y="395" class="t-sub">поєднує pA і pB,</text><text x="82" y="410" class="t-sub">порівнює з порогом</text></g>
+        <g class="node"><rect rx="8" x="180" y="352" width="155" height="66"/><text x="257" y="376" class="t-title">Згода шляхів</text><text x="257" y="395" class="t-sub">порівнює pA і pB,</text><text x="257" y="410" class="t-sub">перевіряє знахідки</text></g>
+
+        <g class="node node-out"><rect rx="8" x="5" y="452" width="155" height="54"/><text x="82" y="475" class="t-title">Висновок</text><text x="82" y="494" class="t-sub">відповідає / ні</text></g>
+        <g class="node"><rect rx="8" x="180" y="452" width="155" height="54"/><text x="257" y="475" class="t-title">Надійність</text><text x="257" y="494" class="t-sub">висока / знижена</text></g>
+
+        <g class="edges">
+          <path d="M82 56 V100" marker-end="url(#arr2)"/>
+          <path d="M257 56 V100" marker-end="url(#arr2)"/>
+          <path d="M200 56 C 200 80, 140 80, 140 100" marker-end="url(#arr2)"/>
+          <path d="M155 33 H164 Q171 33 171 40 V207 Q171 215 179 215" marker-end="url(#arr2)"/>
+          <path d="M257 158 V178" marker-end="url(#arr2)"/>
+          <path d="M82 182 V262" marker-end="url(#arr2)"/>
+          <path d="M257 244 V262" marker-end="url(#arr2)"/>
+          <path d="M82 314 V344" marker-end="url(#arr2)"/>
+          <path d="M257 314 V344" marker-end="url(#arr2)"/>
+          <path d="M98 308 C 150 326, 200 322, 222 344" marker-end="url(#arr2)"/>
+          <path d="M241 308 C 189 326, 139 322, 117 344" marker-end="url(#arr2)"/>
+          <path d="M82 418 V444" marker-end="url(#arr2)"/>
+          <path d="M257 418 V444" marker-end="url(#arr2)"/>
+          <path d="M130 418 C 140 436, 205 430, 215 444" marker-end="url(#arr2)"/>
+        </g>
+        <text x="257" y="530" class="t-note">згода шляхів, сіра зона,</text>
+        <text x="257" y="546" class="t-note">підтверджені знахідки</text>
+      </svg>
+    </figure>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-h"><h2><span class="h-key" aria-hidden="true">A</span>Шлях A — напряму</h2></div>
+    <div class="card-b prose">
+      <p>Нейромережа <b>SigLIP 2</b> переводить фото й український опис у спільний «простір змісту» і вимірює, наскільки
+        вони близькі. Результат — оцінка <i>pA</i>: імовірність того, що опис відповідає фото. Мережа знає багато мов,
+        тож переклад тут не потрібен і жодна деталь української не губиться.</p>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-h"><h2><span class="h-key" aria-hidden="true">B</span>Шлях B — через переклад</h2></div>
+    <div class="card-b prose">
+      <p>Перекладач <b>NLLB-200</b> перекладає опис англійською, а та сама мережа <b>{{ path_b_net }}</b> порівнює фото з
+        перекладом. Результат — оцінка <i>pB</i>. Англійською ці мережі навчені найкраще, але переклад може
+        спотворити зміст або «злити» різні українські слова в одне англійське.</p>
+    </div>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-h"><h2>Висновок</h2></div>
+  <div class="card-b prose">
+    <p><b>Модуль рішень</b> (логістична регресія) поєднує <i>pA</i> і <i>pB</i> в одну підсумкову оцінку. Якщо вона не нижча за
+      <b>поріг рішення</b>, висновок — «опис відповідає зображенню», інакше — «опис не відповідає». Поріг і ваги підібрано
+      на окремій калібрувальній частині даних; тестові дані використано лише для фінальної перевірки. Висновок
+      дається завжди — і разом із ним його надійність.</p>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="reliability-title">
+  <div class="card-h"><h2 id="reliability-title">Як визначається надійність висновку</h2></div>
+  <div class="card-b prose">
+    <p>Надійність <b>висока</b>, коли виконано всі умови:</p>
+    <ol class="conditions">
+      <li><span><b>Обидва шляхи підтримують висновок.</b> Оцінки <i>pA</i> і <i>pB</i> лежать з того самого боку порогу,
+        що й підсумкова оцінка: прочитання українською і через переклад кажуть одне й те саме.</span></li>
+      <li><span><b>Оцінка далека від межі.</b> Підсумкова оцінка не потрапляє в «сіру зону» біля порогу, де на калібрувальних
+        даних помилок найбільше, і модуль рішень не вагається з висновком.</span></li>
+      <li><span><b>Для «не відповідає» — є конкретна причина.</b> Хоча б одну невідповідність (колір, кількість, предмет, дію)
+        підтвердили обидва шляхи, або обидва шляхи оцінили опис дуже низько (не вище {{ very_low_pct }}).</span></li>
+    </ol>
+    <p>Інакше надійність <b>знижена</b>, і сайт називає головну причину:</p>
+    <ul class="reasons">
+      <li>«шляхи перевірки оцінили опис по-різному»;</li>
+      <li>«оцінка близька до межі рішення»;</li>
+      <li>«слово «блакитний» в перекладі стає «blue», як і «синій», тож англійський шлях не бачить різниці» — лише якщо
+        це перевірено: речення з парним словом теж перекладено, і переклади збігаються;</li>
+      <li>«невідповідність помітив лише один шлях» або «не вдалося вказати, що саме не так».</li>
+    </ul>
+    <p>Зі зниженою надійністю висновок формулюється обережніше: «Опис, найімовірніше, (не) відповідає зображенню».
+      Наскільки точні висновки з високою та зі зниженою надійністю на тестових даних, показано на сторінці
+      <a href="{{ url_for('experiments') }}">«Експерименти»</a>.</p>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-h"><h2>Що саме не так</h2></div>
+    <div class="card-b prose">
+      <p>Програма по черзі замінює в описі колір, кількість, предмет чи дію на інші варіанти й дивиться, чи фото пасує до
+        зміненого опису краще. Якщо так — підсвічує слово й показує, що підходить замість нього. Кожну таку знахідку
+        перевіряє й шлях через переклад; позначка «підтверджено обома шляхами» означає, що її бачать обидва.
+        Пороги підібрано на калібрувальних даних так, щоб на правильних описах хибна тривога була рідкою.</p>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-h"><h2>Пастки перекладу</h2></div>
+    <div class="card-b prose">
+      <p>Українська розрізняє те, що англійська зливає: «синій» і «блакитний» — обидва <i lang="en">blue</i>,
+        «дівчина» і «дівчинка» — часто <i lang="en">girl</i>. Якщо опис каже «блакитний», а на фото темно-синій предмет,
+        шлях через переклад цього не помітить, а прямий шлях — може. Тоді шляхи розходяться, і надійність висновку
+        знижується з поясненням, яке саме слово «злилося».</p>
+    </div>
+  </section>
+</div>
+
+<section class="card" aria-labelledby="nets-title">
+  <div class="card-h">
+    <h2 id="nets-title">Моделі</h2>
+  </div>
+  <div class="card-b">
+    <div class="table-wrap">
+      <table class="data-table plain names">
+        <thead><tr><th scope="col">Модель</th><th scope="col">Що робить</th></tr></thead>
+        <tbody>
+          <tr><td>SigLIP 2 (Google, 2025)</td><td>Порівнює фото з текстом. У шляху A — з українським описом{% if path_b_net == 'SigLIP 2' %}, у шляху B — з англійським перекладом{% endif %}. Донавчено на українських описах.</td></tr>
+          <tr><td>NLLB-200 (Meta, 2022)</td><td>Перекладає опис з української англійською для шляху B.</td></tr>
+          <tr><td>Логістична регресія (не нейромережа)</td><td>Модуль рішень: поєднує дві оцінки в одну й порівнює її з порогом.</td></tr>
+          <tr><td>CLIP (OpenAI, 2021)</td><td>{% if path_b_net == 'CLIP' %}Шлях B: порівнює фото з англійським перекладом.{% else %}Варіант шляху B для порівняння: найвідоміша англомовна мережа «фото + текст». За результатами на калібрувальних даних вибрано SigLIP 2.{% endif %}</td></tr>
+          <tr><td>YOLO11n (Ultralytics, 2024)</td><td>Знаходить на фото типові об'єкти. Лише допомагає пояснити результат, на висновок не впливає.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="data-title">
+  <div class="card-h">
+    <h2 id="data-title">Дані</h2>
+  </div>
+  <div class="card-b prose">
+    <div class="table-wrap">
+      <table class="data-table plain names">
+        <thead><tr><th scope="col">Набір даних</th><th scope="col">Для чого</th></tr></thead>
+        <tbody>
+          <tr><td>Multi30K-uk (фото Flickr30K)</td><td>Українські описи фото. На них донавчено обидва шляхи, підібрано модуль рішень і поріг, а окрема частина — тест.</td></tr>
+          <tr><td>Crossmodal-3600, українська частина</td><td>3 600 фото з усього світу з описами, які писали носії мови. Лише для фінальної перевірки — на цих даних не вчили.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Хибні описи для навчання й перевірки створено автоматично: у правильному описі замінюється колір, кількість, предмет
+      чи дія, міняються ролі («чоловік тримає дитину» → «дитина тримає чоловіка») або береться опис іншого фото.</p>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-h"><h2>Де допомагає перевірка двома шляхами</h2></div>
+    <div class="card-b prose">
+      <p>Найсильніше два шляхи працюють на рівні <b>конкретних невідповідностей</b>: знахідка, яку підтвердили обидва шляхи,
+        майже завжди вказує на справді хибне слово (98,6–99,5&nbsp;%), а знахідка лише одного шляху — помітно рідше (≈ 89&nbsp;%).
+        На рівні загального висновку «відповідає / не відповідає» сама по собі розбіжність оцінок не точніша за впевненість
+        модуля рішень: шляхи здебільшого помиляються разом. Тому розбіжність не змінює висновку, а визначає позначку його
+        надійності та підтверджує пояснення.</p>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-h"><h2>Обмеження</h2></div>
+    <div class="card-b prose">
+      <ul class="plain-list">
+        <li>Моделі бачать фото в низькій роздільності (224 × 224 пікселі), тож дрібні деталі й написи можуть губитися.</li>
+        <li>Описи для навчання — одне речення; довший опис оцінюється по реченнях.</li>
+        <li>Оцінка — це ймовірність, а не гарантія. Для відповідальних рішень потрібна перевірка людиною.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+</div>
+{% endblock %}

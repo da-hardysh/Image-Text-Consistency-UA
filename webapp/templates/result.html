@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% block title %}{{ v.conclusion|replace('Висновок: ', '')|capitalize }}{% endblock %}
+{% block content %}
+{% set b_net = r.path_b_backbone_uk or path_b_net %}
+{% set sa, smt, sb, sgap, sfin, sth = v.step.a, v.step.mt, v.step.b, v.step.gap, v.step.final, v.step.threshold %}
+{% set icon_check %}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{% endset %}
+{% set icon_x %}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>{% endset %}
+{% set chevron %}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>{% endset %}
+
+<div class="report-head">
+  <a class="back" href="{{ url_for('index') }}">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+    Нова перевірка
+  </a>
+  <div class="report-title-row">
+    <div>
+      <h1 class="page-title">Результат перевірки</h1>
+      {% if source and source.kind == 'example' %}
+      <p class="page-sub">Приклад «{{ source.title }}»{% if source.note %} · {{ source.note }}{% endif %}</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<section class="summary conclusion conclusion-{{ v.binary }} reliability-{{ 'high' if v.high else 'reduced' }}" aria-labelledby="verdict-title" aria-live="polite">
+  <div class="sum-cell sum-verdict">
+    <span class="sum-k">Висновок</span>
+    <div class="verdict-status">
+      <span class="verdict-icon" aria-hidden="true">
+        {% if v.binary == 'inconsistent' %}
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>
+        {% else %}
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        {% endif %}
+      </span>
+      <span class="badge {{ 'badge--bad' if v.binary == 'inconsistent' else 'badge--good' }}">{{ v.verdict_label }}</span>
+      {% if not v.high %}<span class="badge badge--warn">Знижена надійність</span>{% endif %}
+    </div>
+    <h2 class="verdict-title conclusion-text" id="verdict-title">{{ v.conclusion }}</h2>
+    {% if v.detail %}<p class="verdict-reason conclusion-detail">{{ v.detail }}</p>{% endif %}
+  </div>
+
+  <div class="sum-cell sum-score">
+    <span class="sum-k">Підсумкова оцінка узгодженості</span>
+    <div class="score-big"><b class="num {{ 'is-good' if sfin.good else 'is-bad' }}">{{ sfin.value }}</b><span>поріг {{ sth.value }} · {{ sfin.note }}</span></div>
+    <div class="scale" role="img" aria-label="Підсумкова оцінка {{ sfin.value }}, поріг рішення {{ sth.value }}, {{ sth.note }}">
+      <div class="scale-track">
+        <span class="zone zone--bad" style="width: {{ v.threshold|pos }}%"></span>
+        <span class="zone zone--good"></span>
+        <span class="gray-zone" style="left: {{ v.zone[0]|pos }}%; width: {{ (v.zone[1] - v.zone[0])|pos }}%"></span>
+        <span class="thr" style="left: {{ v.threshold|pos }}%"></span>
+        <span class="thr-label at-{{ v.anchor.threshold }}" style="left: {{ v.threshold|pos }}%">τ = {{ sth.value }}</span>
+        <span class="score-dot {{ 'is-good' if sfin.good else 'is-bad' }}" style="left: {{ sfin.p|pos }}%"></span>
+      </div>
+      <div class="scale-ends" aria-hidden="true"><span>0 %</span><span>сіра зона {{ (v.zone[0] * 100)|round|int }}–{{ (v.zone[1] * 100)|round|int }} %</span><span>100 %</span></div>
+    </div>
+    <dl class="score-parts">
+      <div><dt><i class="pa" aria-hidden="true"></i>Шлях A · українською</dt><dd class="num">{{ sa.value }}</dd></div>
+      <div><dt><i class="pb" aria-hidden="true"></i>Шлях B · через переклад</dt><dd class="num">{{ sb.value }}</dd></div>
+      <div><dt><i aria-hidden="true"></i>{{ sgap.label }}</dt><dd class="num">{{ sgap.value }}</dd></div>
+    </dl>
+  </div>
+
+  <div class="sum-cell sum-rel" id="reliability">
+    <span class="sum-k">Рівень надійності</span>
+    <div class="rel-level rel-level--{{ 'high' if v.high else 'reduced' }}"><b>{{ v.reliability_uk|capitalize }}</b>{% if v.segments %}<span>{{ v.met }} з 3 умов</span>{% endif %}</div>
+    {% if v.conditions %}
+    <ul class="conds checks" aria-label="Умови високої надійності">
+      {% for c in v.conditions %}
+      {% if c.ok is none %}
+      <li class="cond na"><span class="cond-mark cond-mark--na" aria-hidden="true">–</span>{{ c.text }}</li>
+      {% else %}
+      <li class="cond {{ 'ok' if c.ok else 'not-ok' }}"><span class="cond-mark {{ 'cond-mark--ok' if c.ok else 'cond-mark--no' }}" aria-hidden="true">{{ icon_check if c.ok else icon_x }}</span>{{ c.text }}<span class="visually-hidden">: {{ 'так' if c.ok else 'ні' }}</span></li>
+      {% endif %}
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if v.reason %}<p class="rel-why">{{ v.reason[:1]|upper }}{{ v.reason[1:] }}.</p>{% endif %}
+  </div>
+</section>
+
+<section class="evidence" aria-label="Зображення й опис">
+  <figure class="ev-figure">
+    <img src="{{ image_data }}" alt="Перевірене зображення">
+    <figcaption class="objects">
+      <span class="label">Знайдено на фото <span class="label-note">· детектор YOLO11n, на висновок не впливає</span></span>
+      {% if r.objects %}
+      <span class="chips">
+        {% for o in r.objects %}<span class="chip object{{ ' is-mentioned mentioned' if o.mentioned }}" title="{{ o.label_en }} · впевненість детектора {{ o.conf|pct }}{{ ' · є в описі' if o.mentioned }}"><b>{{ o.label_uk }}</b>{% if o.count > 1 %} ×{{ o.count }}{% endif %}{% if o.mentioned %}<span class="visually-hidden"> (є в описі)</span>{% endif %}</span>{% endfor %}
+      </span>
+      {% if r.missing_objects %}<span class="objects-missing">Згадано в описі, але не знайдено: {{ r.missing_objects|join(', ') }}.</span>{% endif %}
+      {% else %}
+      <span class="hint">Детектор не знайшов типових об'єктів або вимкнений.</span>
+      {% endif %}
+    </figcaption>
+  </figure>
+
+  <div class="ev-text">
+    <div class="quote">
+      <div class="quote-top">
+        <span class="label">Опис, що перевірявся</span>
+        {% if v.marked %}
+        <span class="quote-legend">
+          {% if 'mismatch' in v.marked %}<span class="legend-key k-mismatch"><i></i>невідповідність</span>{% endif %}
+          {% if 'unsure' in v.marked %}<span class="legend-key k-unsure"><i></i>варто перевірити</span>{% endif %}
+          {% if 'confirmed' in v.marked %}<span class="legend-key k-confirmed"><i></i>підтверджено</span>{% endif %}
+        </span>
+        {% endif %}
+      </div>
+      <p class="desc-marked">{{ r.text_uk|mark_findings(v.raw_items) }}</p>
+    </div>
+
+    <div class="findings findings-{{ v.binary }}" aria-labelledby="findings-title">
+      <div class="sub-h"><h2 id="findings-title">{{ v.findings_title }}</h2>{% if v.findings_count %}<span class="sec-sub">{{ v.findings_count }}</span>{% endif %}</div>
+      {% if v.finding_items %}
+      <ol class="issues finding-list">
+        {% for f in v.finding_items %}
+        <li class="issue finding status-{{ f.status }}" data-ref="{{ loop.index0 }}">
+          <span class="issue-n" aria-hidden="true">{{ loop.index }}</span>
+          <div>
+            {% if f.category %}<div class="issue-cat">{{ f.category }}</div>{% endif %}
+            <p class="issue-text finding-msg">{{ f.text_html }}</p>
+            <div class="issue-meta">{% if f.marker %}<span class="badge badge--sm marker {{ 'badge--good marker-both' if f.both else 'badge--neutral' }}">{% if f.both %}{{ icon_check }}{% endif %}{{ f.marker }}</span>{% endif %}{% if f.note %}<span class="meta-note">{{ f.note }}</span>{% endif %}{% if f.precision %}<span class="acc" title="Як часто такі підказки (той самий тип і ті самі шляхи) вказували на справді змінене слово на калібрувальних даних"><span class="bar" aria-hidden="true"><i style="width: {{ f.precision_pos }}%"></i></span>влучність {{ f.precision }}</span>{% endif %}</div>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+      {% endif %}
+      {% if v.empty %}<p class="findings-empty">{{ v.empty }}</p>{% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="lanes-sec" aria-labelledby="method-title">
+  <div class="sec-h">
+    <h2 id="method-title">Два шляхи перевірки</h2>
+    <span class="sec-sub">оцінки шляхів і модуль рішення</span>
+  </div>
+  <div class="lanes">
+    <div class="lane lane-a path step-a">
+      <div class="lane-h"><span class="path-key" aria-hidden="true">A</span><div><b>{{ sa.label }}</b><span class="path-sub">{{ sa.sub }}</span></div></div>
+      <div class="path-flow"><span class="step">Опис українською</span>{{ chevron }}<span class="step">Зіставлення з фото</span></div>
+      <div class="lane-score"><b class="num {{ ('is-good' if sa.good else 'is-bad') if sa.p is defined }}">{{ sa.value }}</b><span>{{ sa.note }}</span></div>
+    </div>
+    <div class="lane lane-b path step-b">
+      <div class="lane-h"><span class="path-key" aria-hidden="true">B</span><div><b>{{ sb.label }}</b><span class="path-sub">{{ sb.sub }}</span></div></div>
+      <div class="path-flow"><span class="step">{{ smt.label }}<b>NLLB-200</b></span>{{ chevron }}<span class="step">Зіставлення з фото</span></div>
+      <div class="translation">
+        <div class="translation-top"><span class="label">Переклад англійською</span><span class="translation-sub">{{ smt.sub }}</span></div>
+        <code lang="en">{{ smt.text_en }}</code>
+      </div>
+      <div class="lane-score"><b class="num {{ ('is-good' if sb.good else 'is-bad') if sb.p is defined }}">{{ sb.value }}</b><span>{{ sb.note }}</span></div>
+    </div>
+  </div>
+  <div class="merge">
+    <div class="stat">
+      <span class="stat-label">{{ sgap.label }} <small>{{ sgap.sub }}</small></span>
+      <b class="stat-value">{{ sgap.value }}</b>
+      <span class="stat-note">{{ sgap.note }}</span>
+    </div>
+    <div class="stat stat--main">
+      <span class="stat-label">{{ sfin.label }} <small>· {{ sfin.sub }}</small></span>
+      <b class="stat-value {{ 'is-good' if sfin.good else 'is-bad' }}">{{ sfin.value }}</b>
+      <span class="stat-note">{{ sfin.note }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">{{ sth.label }}</span>
+      <b class="stat-value">{{ sth.value }}</b>
+      <span class="stat-note">{{ sth.sub }} · {{ sth.note }}</span>
+    </div>
+  </div>
+  <p class="table-note">Висока надійність потребує, щоб обидва шляхи були з того самого боку порогу, що й підсумкова оцінка,
+    а вона — поза сірою зоною; для «не відповідає» — ще й невідповідність, підтверджена обома шляхами, або дуже низькі
+    оцінки обох шляхів. <a href="{{ url_for('method') }}#reliability-title">Як визначається надійність →</a></p>
+  {% for note in v.notes %}<p class="table-note">{{ note }}</p>{% endfor %}
+</section>
+
+<div class="after">
+  <details class="card more">
+    <summary class="card-h">
+      <h2 class="summary-title">Додаткові дані</h2>
+      <span class="sub">частини опису, моделі, час обробки
+        <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align: -3px; margin-left: 6px"><path d="M6 9l6 6 6-6"/></svg></span>
+    </summary>
+    <div class="card-b">
+      {% if v.clauses %}
+      <h3>Частини опису</h3>
+      <p class="hint" style="margin: 0 0 10px">Кожну частину оцінено окремо обома шляхами; позначено найменш підтверджену.</p>
+      <div class="table-wrap">
+        <table class="data-table clauses">
+          <thead><tr><th scope="col">Частина опису</th><th scope="col">Переклад</th><th scope="col" class="num">Шлях A</th><th scope="col" class="num">Шлях B</th></tr></thead>
+          <tbody>
+            {% for c in v.clauses %}
+            <tr{% if c.weak %} class="weak"{% endif %}>
+              <td>{{ c.text_uk }}{% if c.weak %}<span class="weak-flag">найслабша частина ({{ c.weak }})</span>{% endif %}</td>
+              <td lang="en" class="muted">{{ c.text_en }}</td>
+              <td class="num">{{ c.p_a|pct }}</td>
+              <td class="num">{{ c.p_b|pct }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+
+      <h3>Технічні деталі</h3>
+      <dl class="tech">
+        <dt>Моделі</dt><dd>{{ v.mode_uk or '—' }}{% if v.path_modes_uk %} (шлях A — {{ v.path_modes_uk.A }}, шлях B — {{ v.path_modes_uk.B }}){% endif %}</dd>
+        {% if v.timings %}<dt>Час обробки</dt><dd>{% for k, ms in v.timings %}{{ k }}: {{ ms }} мс{{ ' · ' if not loop.last }}{% endfor %}</dd>{% endif %}
+        <dt>API</dt><dd><code>POST /api/check</code> (поля <code>image</code> і <code>text</code>) повертає ці самі дані у форматі JSON,
+          а також проміжні значення модуля рішень.</dd>
+      </dl>
+    </div>
+  </details>
+
+  <section class="card recheck" aria-labelledby="recheck-title">
+    <div class="card-h"><h2 id="recheck-title">Перевірити інший опис цього фото</h2></div>
+    <div class="card-b">
+      <form method="post" action="{{ url_for('check') }}" class="recheck-form js-quick-check">
+        <input type="hidden" name="image_data" value="{{ image_data }}">
+        <label class="visually-hidden" for="recheck-text">Новий опис цього зображення</label>
+        <textarea id="recheck-text" name="text" rows="3" maxlength="{{ max_text_len }}" required>{{ r.text_uk }}</textarea>
+        <p class="hint">Наприклад, замініть колір, кількість або дію й подивіться, як зміниться висновок.</p>
+        <button class="btn btn-primary" type="submit"><span class="btn-label">Перевірити</span>
+          <svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

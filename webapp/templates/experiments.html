@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}Експерименти{% endblock %}
+{% block content %}
+{% set chevron %}<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>{% endset %}
+<section class="hero hero--page">
+  <span class="badge badge--brand">Результати</span>
+  <h1>Експерименти</h1>
+  <p class="lead">Як метод працює на тестових даних, яких він не бачив під час навчання й підбору параметрів:
+    окремі шляхи до і після донавчання, їх поєднання, надійність висновку та пояснення «що саме не так».</p>
+</section>
+
+{% set has_any = data.summary_html or data.tables or data.figures or data.train_logs %}
+{% if not has_any %}
+<section class="card empty-state" aria-labelledby="empty-title">
+  <div class="card-h"><h2 id="empty-title">Результатів поки немає</h2></div>
+  <div class="card-b">
+    <p>Запустіть експеримент у Терміналі з теки проєкту, і сторінка заповниться автоматично:</p>
+    <pre class="code"><code>.venv/bin/python scripts/run_all.py --quick</code></pre>
+    <p class="hint">Швидкий запуск на Mac триває близько 10 хвилин. Таблиці й графіки з'являться в теці <code>outputs/results</code>.</p>
+  </div>
+</section>
+{% else %}
+
+<div class="exp-layout">
+<nav class="toc" aria-label="Зміст сторінки">
+  <span class="toc-k">Зміст сторінки</span>
+  {% if data.key_results %}<a href="#main-results">Головні результати</a>{% endif %}
+  {% if data.reliability %}<a href="#reliability">Надійність висновку</a>{% endif %}
+  {% if data.charts or data.figures %}<a href="#figures">Графіки</a>{% endif %}
+  {% if data.tables %}<a href="#tables">Усі таблиці</a>{% endif %}
+  {% if data.summary_html %}<a href="#report">Повний звіт</a>{% endif %}
+</nav>
+
+<div class="sections">
+{% if data.key_results %}
+<section class="card" id="main-results" aria-labelledby="main-results-title">
+  <div class="card-h"><h2 id="main-results-title">Головні результати</h2><span class="sub">тестові вибірки</span></div>
+  <div class="card-b">
+    <p class="section-note">Точність — частка правильних висновків. ROC-AUC (від 0,5 — вгадування — до 1) показує, наскільки
+      добре оцінка відокремлює правильні описи від хибних. Для методу окремо подано частку пар поза сірою зоною і точність на них.</p>
+    {% for block in data.key_results %}
+    <h3 class="split-h">{{ block.split_uk }}{% if block.n %} <span class="h-note">· {{ block.n }} пар</span>{% endif %}</h3>
+    <div class="table-wrap">
+      <table class="data-table key-table">
+        <thead>
+          <tr><th scope="col">Варіант</th><th scope="col" class="num">Точність</th><th scope="col" class="num">ROC-AUC</th>
+            <th scope="col" class="num">Частка поза сірою зоною</th><th scope="col" class="num">Точність поза сірою зоною</th></tr>
+        </thead>
+        <tbody>
+          {% for row in block.rows %}
+          <tr{% if row.method %} class="row-method"{% endif %}>
+            <th scope="row">{{ row.name }}</th>
+            <td class="num">{{ row.accuracy }}</td><td class="num">{{ row.roc_auc }}</td>
+            <td class="num">{{ row.coverage }}</td><td class="num">{{ row.selective_accuracy }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if data.reliability %}
+<section class="card" id="reliability" aria-labelledby="reliability-title">
+  <div class="card-h"><h2 id="reliability-title">Надійність висновку</h2><span class="sub">95 % довірчі інтервали, бутстреп</span></div>
+  <div class="card-b">
+    <p class="section-note">Те саме правило, що на сторінці результату: висока надійність — обидва шляхи з того самого боку
+      порогу, оцінка поза сірою зоною, а для «не відповідає» — підтверджена обома шляхами невідповідність або дуже низькі
+      оцінки обох шляхів. Під кожним значенням — 95 % довірчий інтервал (бутстреп). Останній стовпець — точність такої самої кількості висновків, відібраних лише за впевненістю
+      модуля рішень, без умови згоди шляхів.</p>
+    <div class="table-wrap">
+      <table class="data-table key-table">
+        <thead>
+          <tr><th scope="col">Вибірка</th><th scope="col" class="num">Частка з високою надійністю</th>
+            <th scope="col" class="num">Точність: висока надійність</th><th scope="col" class="num">Точність: знижена</th>
+            <th scope="col" class="num">Точність усіх висновків</th>
+            <th scope="col" class="num">Для порівняння: та сама частка найвпевненіших</th></tr>
+        </thead>
+        <tbody>
+          {% for row in data.reliability %}
+          <tr>
+            <th scope="row">{{ row.split_uk }}<span class="ci">{{ row.mode_uk }}{% if row.n %}, {{ row.n }} пар{% endif %}</span></th>
+            <td class="num">{{ row.share_high }}</td><td class="num">{{ row.accuracy_high }}</td>
+            <td class="num">{{ row.accuracy_reduced }}</td><td class="num">{{ row.accuracy }}</td>
+            <td class="num">{{ row.accuracy_confident }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if data.reliability_takeaway %}
+    <p class="takeaway"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg><span>{{ data.reliability_takeaway }}</span></p>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+{% if data.charts or data.figures %}
+<section class="card" id="figures" aria-labelledby="figures-title">
+  <div class="card-h"><h2 id="figures-title">Графіки</h2></div>
+  <div class="card-b">
+    {% if data.charts %}
+    <p class="section-note">Висновок дається для кожної пари, але не всі висновки однаково надійні. Якщо брати лише
+      найвпевненіші висновки, їхня точність зростає. Лінії показують, як точність залежить від частки найвпевненіших
+      висновків — для кожного шляху окремо і для методу.</p>
+    <div class="chart-grid">
+      {% for c in data.charts %}
+      <figure class="chart-figure">
+        <figcaption>Точність найвпевненіших висновків — {{ c.split_uk }}</figcaption>
+        <ul class="legend">
+          {% for name, css in c.legend %}<li><span class="key {{ css }}" aria-hidden="true"></span>{{ name }}</li>{% endfor %}
+        </ul>
+        {{ c.svg }}{{ c.svg_compact }}
+        <details class="chart-table">
+          <summary>{{ chevron }}Таблиця значень</summary>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th scope="col">Варіант</th>{% for x, _ in c.table[0][1] %}<th scope="col" class="num">{{ x }}</th>{% endfor %}</tr></thead>
+              <tbody>
+                {% for name, pts in c.table %}<tr><th scope="row">{{ name }}</th>{% for _, y in pts %}<td class="num">{{ y }}</td>{% endfor %}</tr>{% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </figure>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if data.figures %}
+    <div class="figure-grid">
+      {% for f in data.figures %}
+      <figure class="figure figure--{{ f.layout or 'pair' }}">
+        <a href="{{ url_for('experiment_file', name=f.path) }}" target="_blank" rel="noopener">
+          <img src="{{ url_for('experiment_file', name=f.path) }}" alt="{{ f.caption }}" loading="lazy">
+        </a>
+        <figcaption>{{ f.caption }}</figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+    <p class="hint">Натисніть на графік, щоб відкрити його в повному розмірі.</p>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+{% if data.tables or data.train_logs %}
+<section class="card" id="tables" aria-labelledby="tables-title">
+  <div class="card-h"><h2 id="tables-title">Усі таблиці</h2><span class="sub">CSV з теки outputs/results</span></div>
+  <div class="card-b">
+    <p class="section-note">Повні таблиці метрик з теки <code>outputs/results</code>. Кожну можна завантажити як CSV.</p>
+    <div class="table-list">
+      {% for t in data.tables %}
+      <details class="table-details">
+        <summary>{{ chevron }}{{ t.title }} <span class="h-note">рядків: {{ t.n_rows }}</span></summary>
+        <div class="table-body">
+          <p class="table-link"><a href="{{ url_for('experiment_file', name=t.name) }}" download>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 19.5h16"/></svg>{{ t.name }}</a></p>
+          <div class="table-wrap">{{ t.html }}</div>
+          {% if t.truncated %}<p class="hint">Показано перші рядки з {{ t.n_rows }}; повна таблиця — у CSV.</p>{% endif %}
+        </div>
+      </details>
+      {% endfor %}
+      {% for t in data.train_logs %}
+      <details class="table-details">
+        <summary>{{ chevron }}{{ t.title }}</summary>
+        <div class="table-body">
+          <div class="table-wrap">{{ t.html }}</div>
+        </div>
+      </details>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if data.summary_html %}
+<section class="card" id="report" aria-labelledby="report-title">
+  <div class="card-h"><h2 id="report-title">Повний звіт</h2></div>
+  <div class="card-b">
+    <p class="section-note">Автоматично сформований текстовий звіт експерименту з усіма таблицями й висновками.</p>
+    <details class="report">
+      <summary class="btn btn-secondary">{{ chevron }}<span class="when-closed">Показати звіт</span><span class="when-open">Сховати звіт</span></summary>
+      <div class="prose">{{ data.summary_html }}</div>
+    </details>
+  </div>
+</section>
+{% endif %}
+</div>
+</div>
+{% endif %}
+{% endblock %}

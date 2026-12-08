@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Перевірка опису{% endblock %}
+{% block content %}
+{% set kind_badge = {"consistent": ("good", "Правильний"), "inconsistent": ("bad", "Хибний"),
+                     "partial": ("warn", "Частково хибний"), "ambiguous": ("warn", "Неоднозначний")} %}
+<section class="intro">
+  <div class="intro-text">
+    <h1>Чи відповідає опис зображенню?</h1>
+    <p class="lead">
+      Завантажте фото й опишіть його українською. Метод оцінює опис двома незалежними шляхами — напряму українською
+      та через машинний переклад англійською — і повертає висновок, рівень його надійності та слова, що суперечать фото.
+    </p>
+  </div>
+</section>
+
+{% if error %}
+<div class="alert alert--error" role="alert">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg>
+  <div><b>Не вдалося перевірити опис</b><p class="notice-error">{{ error }}</p></div>
+</div>
+{% endif %}
+
+<form id="check-form" class="bench" method="post" action="{{ url_for('check') }}" enctype="multipart/form-data" novalidate>
+  <div class="bench-col bench-col--image">
+    <span class="field-label" id="image-label"><span class="step-n" aria-hidden="true">1</span>Зображення</span>
+    <div class="drop" id="dropzone" tabindex="0" role="button" aria-labelledby="image-label" aria-describedby="dropzone-hint">
+      <input type="file" id="image-input" name="image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden>
+      <div class="drop-empty">
+        <span class="drop-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></svg>
+        </span>
+        <span class="drop-title">Перетягніть фото сюди або <u>виберіть файл</u></span>
+        <span class="drop-hint" id="dropzone-hint">JPG, PNG або WebP, до 10 МБ · можна вставити з буфера обміну</span>
+      </div>
+      <img class="drop-preview" id="preview" alt="Вибране зображення" hidden>
+    </div>
+    <div class="drop-meta">
+      <span class="drop-name" id="file-name"></span>
+      <button type="button" class="link-btn link-btn--muted" id="clear-image" hidden>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
+        Прибрати фото
+      </button>
+    </div>
+    <input type="hidden" name="example" id="example-input" value="">
+  </div>
+
+  <div class="bench-col bench-col--text">
+    <label class="field-label" for="text-input"><span class="step-n" aria-hidden="true">2</span>Опис українською</label>
+    <textarea name="text" id="text-input" rows="6" maxlength="{{ max_text_len }}" required
+              placeholder="Наприклад: Дві собаки сплять поруч на дивані.">{{ text }}</textarea>
+    <div class="field-foot">
+      <span>Одне-два речення: хто чи що на фото, кольори, кількість, дії.</span>
+      <span class="num counter" id="char-count">0 / {{ max_text_len }}</span>
+    </div>
+    <p class="form-error" id="form-error" role="alert" hidden></p>
+
+    <div class="bench-actions">
+      <button class="btn btn-primary btn-lg" type="submit" id="submit-btn">
+        <span class="btn-label">Перевірити опис</span>
+        <svg class="btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+      <span class="status" id="status" data-state="{{ status.state }}" role="status" aria-live="polite"
+            title="{{ status.error or '' }}"><span class="status-dot" aria-hidden="true"></span><span class="status-label">{{ status.message }}{% if status.ready and status.mode_uk %} · {{ status.mode_uk }}{% endif %}</span></span>
+    </div>
+    <p class="status-hint">Перша перевірка може тривати довше: моделі завантажуються в пам'ять.</p>
+  </div>
+</form>
+
+<section class="pipeline" aria-labelledby="pipe-title">
+  <div class="sec-h">
+    <h2 id="pipe-title">Як метод ухвалює рішення</h2>
+    <a href="{{ url_for('method') }}">Докладніше про метод →</a>
+  </div>
+  <div class="pipe">
+    <div class="pipe-node pipe-in">
+      <span class="pipe-k">вхід</span>
+      <b>Фото + опис</b>
+      <span>українською</span>
+    </div>
+    <div class="pipe-arrow" aria-hidden="true"></div>
+    <div class="pipe-lanes">
+      <div class="pipe-node pipe-a">
+        <span class="pipe-k">шлях A</span>
+        <b>SigLIP 2</b>
+        <span>опис українською → оцінка p<sub>A</sub></span>
+      </div>
+      <div class="pipe-node pipe-b">
+        <span class="pipe-k">шлях B</span>
+        <b>NLLB-200 → {{ path_b_net }}</b>
+        <span>переклад англійською → оцінка p<sub>B</sub></span>
+      </div>
+    </div>
+    <div class="pipe-arrow" aria-hidden="true"></div>
+    <div class="pipe-node pipe-fuse">
+      <span class="pipe-k">модуль рішення</span>
+      <b>p = σ(β<sub>A</sub>·p̂<sub>A</sub> + β<sub>B</sub>·p̂<sub>B</sub> + β<sub>0</sub>)</b>
+      <span>порівняння з порогом τ</span>
+    </div>
+    <div class="pipe-arrow" aria-hidden="true"></div>
+    <div class="pipe-node pipe-out">
+      <span class="pipe-k">результат</span>
+      <b>висновок · надійність · слова</b>
+      <span>невідповідні слова підтверджує шлях B</span>
+    </div>
+  </div>
+</section>
+
+{% if examples %}
+<section class="gallery" aria-labelledby="examples-title">
+  <div class="sec-h">
+    <h2 id="examples-title">Приклади для перевірки</h2>
+    {% set src = examples[0].source or '' %}
+    <span class="sec-sub">фото: {{ src.split(' (')[0] }}{% if '(' in src %} · ліцензія {{ src.split('(', 1)[1].rstrip(')') }}{% endif %}</span>
+  </div>
+  <ul class="ex-grid">
+    {% for ex in examples %}
+    {% set badge = kind_badge.get(ex.expected, ("neutral", ex.expected_uk)) %}
+    <li class="ex-card">
+      <div class="ex-img"><img src="{{ url_for('static', filename='examples/' ~ ex.file) }}" alt="{{ ex.title }}" loading="lazy"></div>
+      <div class="ex-body">
+        <div class="ex-top"><span class="ex-title">{{ ex.title }}</span><span class="badge badge--sm badge--{{ badge[0] }}" title="{{ ex.expected_uk }}">{{ badge[1] }}</span></div>
+        <p class="ex-text">«{{ ex.text_uk }}»</p>
+        {% if ex.note_uk and ex.expected != 'consistent' %}<p class="ex-note">{{ ex.note_uk }}</p>{% endif %}
+        <div class="ex-actions">
+          <button type="button" class="link-btn js-use-example" data-example="{{ ex.id }}" data-title="{{ ex.title }}"
+                  data-note="{{ ex.note_uk }}" data-text="{{ ex.text_uk }}" data-src="{{ url_for('static', filename='examples/' ~ ex.file) }}">Підставити</button>
+          <form method="post" action="{{ url_for('check') }}" class="js-quick-check">
+            <input type="hidden" name="example" value="{{ ex.id }}">
+            <input type="hidden" name="text" value="{{ ex.text_uk }}">
+            <button type="submit" class="link-btn link-btn--strong"><span class="btn-label">Перевірити</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          </form>
+        </div>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}
