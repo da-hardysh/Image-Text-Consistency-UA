@@ -1,0 +1,68 @@
+[
+  {
+    "id": "cat",
+    "image_id": "56a1e9f45b126934",
+    "title": "Кіт на килимку",
+    "expected": "consistent",
+    "text_uk": "Смугастий кіт з білими лапками лежить на темному килимку.",
+    "note_uk": "Звичайний правильний опис.",
+    "file": "cat.jpg",
+    "source": "Crossmodal-3600 (Open Images, CC BY 2.0)",
+    "expected_uk": "Правильний опис"
+  },
+  {
+    "id": "girl",
+    "image_id": "1554f6fd493281ec",
+    "title": "Дівчинка з велосипедом",
+    "expected": "consistent",
+    "text_uk": "Дівчинка в білому шоломі стоїть із велосипедом на мокрій дорозі.",
+    "note_uk": "Правильний опис; детектор знайде людину й велосипед.",
+    "file": "girl.jpg",
+    "source": "Crossmodal-3600 (Open Images, CC BY 2.0)",
+    "expected_uk": "Правильний опис"
+  },
+  {
+    "id": "dogs",
+    "image_id": "57f94f44dffb085a",
+    "title": "Собаки на дивані",
+    "expected": "inconsistent",
+    "text_uk": "Дві кішки граються на зеленій траві.",
+    "note_uk": "Хибний опис: насправді дві собаки сплять на дивані.",
+    "file": "dogs.jpg",
+    "source": "Crossmodal-3600 (Open Images, CC BY 2.0)",
+    "expected_uk": "Хибний опис"
+  },
+  {
+    "id": "bike",
+    "image_id": "376bf47809f2fab2",
+    "title": "Синій чи блакитний?",
+    "expected": "ambiguous",
+    "text_uk": "Блакитний велосипед стоїть у приміщенні біля вікна.",
+    "note_uk": "Велосипед темно-синій. Українською «блакитний» тут неточно, але англійською і «синій», і «блакитний» — це «blue».",
+    "file": "bike.jpg",
+    "source": "Crossmodal-3600 (Open Images, CC BY 2.0)",
+    "expected_uk": "Неоднозначний"
+  },
+  {
+    "id": "carriage",
+    "image_id": "043cfbb97cf7d0ef",
+    "title": "Прогулянка в кареті",
+    "expected": "partial",
+    "text_uk": "Чоловік і жінка сидять у червоній кареті, а навколо лежить глибокий сніг.",
+    "note_uk": "Перша частина правдива, друга — ні: снігу на фото немає.",
+    "file": "carriage.jpg",
+    "source": "Crossmodal-3600 (Open Images, CC BY 2.0)",
+    "expected_uk": "Частково хибний"
+  },
+  {
+    "id": "race",
+    "image_id": "131c8077544ca677",
+    "title": "Гоночна машина",
+    "expected": "consistent",
+    "text_uk": "Синя гоночна машина з номером 9 їде трасою.",
+    "note_uk": "Правильний опис з кольором і числом.",
+    "file": "race.jpg",
+    "source": "Crossmodal-3600 (Open Images, CC BY 2.0)",
+    "expected_uk": "Правильний опис"
+  }
+]
